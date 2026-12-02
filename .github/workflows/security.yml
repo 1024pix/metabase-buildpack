@@ -10,20 +10,9 @@ on:
 permissions: {}
 
 jobs:
-  gate: # runs only on selected labels
-    runs-on: ubuntu-latest
-    if: >-
-      github.event.action != 'labeled'
-      || github.event.label.name == 'deptrack-reload'
-    env:
-      EVENT_NAME: ${{ github.event_name }}
-      EVENT_ACTION: ${{ github.event.action }}
-    steps:
-      - run: echo "Security scan triggered by $EVENT_NAME/$EVENT_ACTION"
-
   dl_and_upload_sbom:
     runs-on: ubuntu-latest
-    needs: gate
+    if: github.event.action != 'labeled' || github.event.label.name == 'deptrack-reload'
     permissions: 
       contents: read
     steps:
@@ -33,11 +22,11 @@ jobs:
 
       - name: get_metabase
         shell: bash
-        run: ./bin/compile
+        run: bash ./bin/compile
 
       - name: Compute and uploads SBOM
         id: riskscoreMetabase
-        uses: 1024pix/check-dependency-track-action/java@815b8e238ba29688e00f7ab632bef65424f809bd # v1.3.0
+        uses: 1024pix/check-dependency-track-action/java@3af0d15884ea8c4d13225457d3616590f9dec1db # v1.3.1
         with:
           url: '${{ secrets.DEPENDENCYTRACK_URL }}'
           key: '${{ secrets.DEPENDENCYTRACK_APIKEY }}'
