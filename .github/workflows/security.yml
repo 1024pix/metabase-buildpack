@@ -1,0 +1,56 @@
+name: "Security Checks"
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    types: [labeled]
+
+permissions: {}
+
+jobs:
+  gate: # runs only on selected labels
+    runs-on: ubuntu-latest
+    if: >-
+      github.event.action != 'labeled'
+      || github.event.label.name == 'deptrack-reload'
+    env:
+      EVENT_NAME: ${{ github.event_name }}
+      EVENT_ACTION: ${{ github.event.action }}
+    steps:
+      - run: echo "Security scan triggered by $EVENT_NAME/$EVENT_ACTION"
+
+  dl_and_upload_sbom:
+    runs-on: ubuntu-latest
+    permissions: 
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: get_metabase
+        shell: bash
+        run: |
+          set -euo pipefail
+          METABASE_VERSION=`cat ./bin/version`
+          [[ "$METABASE_VERSION" =~ ^[0-9]+(\.[0-9]+)*$ ]] || { echo "[-] invalid version"; exit 1; }
+
+          METABASE_JAR="metabase.jar"
+          METABASE_URL="https://downloads.metabase.com/v${METABASE_VERSION}/metabase.jar"
+
+          curl -fsSL --retry 3 -o "$METABASE_JAR" -L "$METABASE_URL"
+          # todo: echo "<sha256>  metabase.jar" | sha256sum -c -
+
+      - name: compute and uploads sbom
+        id: riskscoreMetabase
+        uses: 1024pix/check-dependency-track-action/java@815b8e238ba29688e00f7ab632bef65424f809bd # v1.3.0
+        with:
+          url: '${{ secrets.DEPENDENCYTRACK_URL }}'
+          key: '${{ secrets.DEPENDENCYTRACK_APIKEY }}'
+          jarfile_path: "metabase.jar"
+          wait_for_status: 'false'
+          basic_user: '${{ vars.DEPENDENCYTRACK_BASIC_USER }}'
+          basic_password: '${{ secrets.DEPENDENCYTRACK_BASIC_PASSWORD }}'
+
