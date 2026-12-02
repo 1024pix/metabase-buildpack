@@ -22,7 +22,7 @@ jobs:
 
       - name: get_metabase
         shell: bash
-        run: bash ./bin/compile
+        run: bash ./bin/compile . /tmp/cache /tmp/env
 
       - name: Compute and uploads SBOM
         id: riskscoreMetabase
