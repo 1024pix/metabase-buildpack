@@ -32,18 +32,9 @@ jobs:
 
       - name: get_metabase
         shell: bash
-        run: |
-          set -euo pipefail
-          METABASE_VERSION=`cat ./bin/version`
-          [[ "$METABASE_VERSION" =~ ^[0-9]+(\.[0-9]+)*$ ]] || { echo "[-] invalid version"; exit 1; }
+        run: ./bin/compile
 
-          METABASE_JAR="metabase.jar"
-          METABASE_URL="https://downloads.metabase.com/v${METABASE_VERSION}/metabase.jar"
-
-          curl -fsSL --retry 3 -o "$METABASE_JAR" -L "$METABASE_URL"
-          # todo: echo "<sha256>  metabase.jar" | sha256sum -c -
-
-      - name: compute and uploads sbom
+      - name: Compute and uploads SBOM
         id: riskscoreMetabase
         uses: 1024pix/check-dependency-track-action/java@815b8e238ba29688e00f7ab632bef65424f809bd # v1.3.0
         with:
