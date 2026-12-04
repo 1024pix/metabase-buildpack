@@ -1,0 +1,37 @@
+name: "Security Checks"
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+    types: [labeled]
+
+permissions: {}
+
+jobs:
+  dl_and_upload_sbom:
+    runs-on: ubuntu-latest
+    if: github.event.action != 'labeled' || github.event.label.name == 'deptrack-reload'
+    permissions: 
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: get_metabase
+        shell: bash
+        run: bash ./bin/compile . /tmp/cache /tmp/env
+
+      - name: Compute and uploads SBOM
+        id: riskscoreMetabase
+        uses: 1024pix/check-dependency-track-action/java@dccbadb4b9516a898e69c303e6bfc56c9cf1ede8 # v1.3.1 +
+        with:
+          url: '${{ secrets.DEPENDENCYTRACK_URL }}'
+          key: '${{ secrets.DEPENDENCYTRACK_APIKEY }}'
+          jarfile_path: "./target/uberjar/metabase.jar"
+          wait_for_status: 'false'
+          basic_user: '${{ vars.DEPENDENCYTRACK_BASIC_USER }}'
+          basic_password: '${{ secrets.DEPENDENCYTRACK_BASIC_PASSWORD }}'
+
